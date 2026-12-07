@@ -5,15 +5,16 @@ import { App } from '@/App';
 import { renderWithProviders } from '@/test/test-utils';
 
 describe('App', () => {
-  it('renders the home page at /', () => {
+  it('renders the decision workspace at /', () => {
     renderWithProviders(<App />, { initialEntries: ['/'] });
-    // Search bar should be present on home page
-    expect(screen.getByPlaceholderText('Search resorts…')).toBeInTheDocument();
+    expect(screen.getByText('WHERE TO SKI')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /14-day decision matrix/i })).toBeInTheDocument();
   });
 
-  it('renders footer on every page', () => {
+  it('keeps weather source attribution on the home page', () => {
     renderWithProviders(<App />, { initialEntries: ['/'] });
-    expect(screen.getByText(/open-meteo/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/open-meteo/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/NWS/i).length).toBeGreaterThan(0);
   });
 
   it('makes favorites reachable from visible navigation', async () => {

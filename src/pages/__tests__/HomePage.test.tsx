@@ -4,78 +4,23 @@ import { HomePage } from '@/pages/HomePage';
 import { renderWithProviders } from '@/test/test-utils';
 import type { DailyMetrics, HourlyMetrics } from '@/types';
 
-const daily: DailyMetrics[] = Array.from({ length: 4 }, (_, index) => ({
-  date: `2026-12-0${7 + index}`,
-  weatherCode: 73,
-  temperatureMax: -4,
-  temperatureMin: -12,
-  apparentTemperatureMax: -7,
-  apparentTemperatureMin: -16,
-  uvIndexMax: 2,
-  precipitationSum: 8,
-  rainSum: 0,
-  snowfallSum: index + 3,
-  precipitationProbabilityMax: 80,
-  windSpeedMax: 20,
-  windGustsMax: 30,
-}));
-const hourly: HourlyMetrics[] = Array.from({ length: 72 }, (_, index) => ({
-  time: new Date(Date.UTC(2026, 11, 7, index)).toISOString(),
-  temperature: -8,
-  apparentTemperature: -12,
-  relativeHumidity: 85,
-  precipitation: 1,
-  rain: 0,
-  snowfall: 1,
-  precipitationProbability: 80,
-  weatherCode: 73,
-  windSpeed: 20,
-  windDirection: 270,
-  windGusts: 30,
-  freezingLevelHeight: 2400,
-}));
+const daily: DailyMetrics[] = Array.from({ length: 14 }, (_, index) => ({ date: `2026-12-${String(7 + index).padStart(2, '0')}`, weatherCode: 73, temperatureMax: -4, temperatureMin: -12, apparentTemperatureMax: -7, apparentTemperatureMin: -16, uvIndexMax: 2, precipitationSum: 8, rainSum: 0, snowfallSum: index + 3, precipitationProbabilityMax: 80, windSpeedMax: 20, windGustsMax: 30 }));
+const hourly: HourlyMetrics[] = daily.flatMap((day) => Array.from({ length: 24 }, (_, hour) => ({ time: `${day.date}T${String(hour).padStart(2, '0')}:00`, temperature: -8, apparentTemperature: -12, relativeHumidity: 85, precipitation: 1, rain: 0, snowfall: 1, precipitationProbability: 80, weatherCode: 73, windSpeed: 20, windDirection: 270, windGusts: 30, freezingLevelHeight: 2400 })));
+mock.module('@/data/openmeteo', () => ({ fetchMultiModelForecast: mock(async (_a: number, _b: number, elevation: number, band: string) => ({ band, elevation, modelCount: 3, hourly, daily })), fetchForecast: mock(), fetchHistorical: mock(async () => []) }));
+mock.module('@/data/nws', () => ({ fetchNWSSnowfall: mock(async () => []) }));
+mock.module('react-map-gl/maplibre', () => ({ default: ({ children }: { children: React.ReactNode }) => <div data-testid="map">{children}</div>, Marker: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, NavigationControl: () => <div /> }));
 
-mock.module('@/data/openmeteo', () => ({
-  fetchForecast: mock(async () => ({ band: 'mid', elevation: 3050, modelCount: 3, hourly, daily })),
-  fetchHistorical: mock(async () => []),
-  fetchMultiModelForecast: mock(async () => ({ band: 'mid', elevation: 3050, modelCount: 3, hourly, daily })),
-}));
-mock.module('@/data/nws', () => ({
-  fetchNWSSnowfall: mock(async () => []),
-  nwsToSnowMap: mock(() => new Map()),
-}));
+beforeEach(() => { localStorage.clear(); window.history.replaceState({}, '', '/'); });
 
-beforeEach(() => localStorage.clear());
-
-async function renderHomePage() {
-  await act(async () => renderWithProviders(<HomePage />));
-  await waitFor(() => expect(screen.getAllByText('high confidence')).toHaveLength(6));
-}
-
-describe('PowderPilot Colorado home', () => {
-  it('immediately compares the six launch resorts with no favorites', async () => {
-    await renderHomePage();
-    for (const name of ['Eldora', 'Winter Park', 'Copper Mountain', 'Breckenridge', 'Vail', 'Steamboat']) {
-      expect(screen.getByText(name)).toBeInTheDocument();
-    }
-  });
-
-  it('uses the product name and positioning', async () => {
-    await renderHomePage();
-    expect(screen.getByRole('heading', { name: 'PowderPilot' })).toBeInTheDocument();
-    expect(screen.getByText('Know where to ski tomorrow.')).toBeInTheDocument();
-  });
-
-  it('defaults to Powder Score ranking and explains the methodology', async () => {
-    await renderHomePage();
-    expect(screen.getByRole('combobox', { name: /sort by/i })).toHaveValue('score');
-    expect(screen.getByText(/powder score combines/i)).toBeInTheDocument();
-    expect(screen.getByText(/not a substitute for official avalanche/i)).toBeInTheDocument();
-  });
-
-  it('keeps search and removes personal easter eggs', async () => {
-    await renderHomePage();
-    expect(screen.getByLabelText('Search resorts')).toBeInTheDocument();
-    expect(document.querySelector('[data-testid$="easter-egg"]')).toBeNull();
+describe('PowderPilot decision workspace', () => {
+  it('answers where, when, why, risk and confidence for all nine mountains', async () => {
+    await act(async () => renderWithProviders(<HomePage />));
+    await waitFor(() => expect(screen.getAllByText(/high confidence/i).length).toBeGreaterThan(0));
+    for (const name of ['Arapahoe Basin', 'Copper Mountain', 'Eldora', 'Steamboat', 'Winter Park', 'Aspen Mountain (Ajax)', 'Aspen Highlands', 'Buttermilk', 'Snowmass']) expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Vail')).toBeNull();
+    expect(screen.queryByText('Breckenridge')).toBeNull();
+    expect(screen.getByText(/Decision rationale/i)).toBeInTheDocument();
+    expect(screen.getByText(/14-day decision matrix/i)).toBeInTheDocument();
+    expect(screen.queryByText('Know where to ski tomorrow.')).toBeNull();
   });
 });

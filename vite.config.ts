@@ -34,6 +34,10 @@ export default defineConfig({
       },
     }),
   ],
+  optimizeDeps: {
+    // maplibre-gl ships its worker as a sibling module; prebundling can orphan it in dev.
+    exclude: ['maplibre-gl'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

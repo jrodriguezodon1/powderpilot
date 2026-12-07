@@ -32,6 +32,13 @@ export interface Resort {
   website?: string;
   /** URL to official resort webcams / mountain cams */
   camsUrl?: string;
+  /** URL to the resort's official snow / conditions report. */
+  snowReportUrl?: string;
+  /** Optional pass-network metadata used by focused planners. */
+  ikon?: {
+    included: boolean;
+    access?: 'unlimited' | 'limited' | 'session';
+  };
 }
 
 /* ── Hourly weather row ─────────────────────────── */
