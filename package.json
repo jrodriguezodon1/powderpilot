@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,7 +14,8 @@
     "lint": "eslint src --ext .ts,.tsx",
     "test": "bun test",
     "test:watch": "bun test --watch",
-    "screenshots": "bun scripts/take-screenshots.js"
+    "screenshots": "bun scripts/take-screenshots.js",
+    "trails:update": "python3 scripts/update-trail-data.py"
   },
   "dependencies": {
     "date-fns": "^4.1.0",

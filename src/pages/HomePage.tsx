@@ -55,8 +55,8 @@ export function HomePage() {
 
   return <div className="decision-home">
     <header className="planner-header">
-      <div className="planner-brand"><span><MountainSnow size={17}/></span><div><strong>PowderPilot</strong><small>COLORADO / IKON</small></div></div>
-      <div className="planner-verdict"><span>BEST CALL</span><strong>{ranked[0]?.resort.name ?? 'Loading…'}</strong><em>{ranked[0]?.days.find((day) => day.date === selectedDate)?.why ?? 'Building the 14-day decision set…'}</em></div>
+      <div className="planner-brand"><span><img src="/powderpilot-icon.svg" alt=""/></span><div><strong>PowderPilot</strong><small>Colorado morning guide</small></div></div>
+      <div className="planner-verdict"><span>Morning call</span><strong>{ranked[0]?.resort.name ? `${ranked[0].resort.name} is ${selectedDate === dates[0] ? 'today’s' : 'the'} best call` : 'Building your morning call…'}</strong><em>{ranked[0]?.days.find((day) => day.date === selectedDate)?.why ?? 'Building the 14-day decision set…'}</em></div>
       <div className="planner-status"><span className={statusClass}/><div><strong>{status}</strong><small>Open-Meteo · 6am–6am Mountain Time</small></div><button onClick={refetch} aria-label="Refresh forecasts"><RefreshCw size={15}/></button></div>
     </header>
 

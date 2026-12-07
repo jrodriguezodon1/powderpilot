@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import { getResortBySlug } from '@/data/resorts';
+import { getTrailCatalog } from '@/data/trails';
 import { useForecast } from '@/hooks/useWeather';
 import { fetchForecast } from '@/data/openmeteo';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -69,6 +70,7 @@ export function ResortPage() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams] = useSearchParams();
   const resort = useMemo(() => getResortBySlug(slug ?? ''), [slug]);
+  const trailCatalog = useMemo(() => getTrailCatalog(slug ?? ''), [slug]);
   const { forecast, loading, error, refetch } = useForecast(resort);
   const { toggle: toggleFav, isFav } = useFavorites();
   const { temp, elev, snow } = useUnits();
@@ -313,6 +315,7 @@ export function ResortPage() {
                 </a>
               </>
             )}
+            {trailCatalog && <>{' · '}<Link to={`/trails/${resort.slug}`}>Trail map · {trailCatalog.runs.features.filter((feature) => feature.properties.name).length} named runs</Link></>}
           </p>
         </div>
         <div className="resort-page__header-right">

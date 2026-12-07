@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PowderPilot route P">
+  <rect width="512" height="512" rx="92" fill="#10211C"/>
+  <path d="M174 402V128h102c72 0 118 36 118 94s-46 95-118 95h-102M174 142h101c39 0 64 18 64 48s-25 49-64 49h-101" fill="none" stroke="#EEE8DC" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="174" cy="402" r="24" fill="#C59A52" stroke="#10211C" stroke-width="8"/>
+</svg>

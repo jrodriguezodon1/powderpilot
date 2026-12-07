@@ -34,6 +34,10 @@ export interface Resort {
   camsUrl?: string;
   /** URL to the resort's official snow / conditions report. */
   snowReportUrl?: string;
+  /** Official live trail/lift operations page (not ingested by PowderPilot). */
+  officialStatusUrl?: string;
+  /** Official trail-map page or PDF. */
+  officialTrailMapUrl?: string;
   /** Optional pass-network metadata used by focused planners. */
   ikon?: {
     included: boolean;

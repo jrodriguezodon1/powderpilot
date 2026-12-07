@@ -1815,6 +1815,22 @@ export const COLORADO_IKON_RESORTS: Resort[] = [
   { slug: 'snowmass-co', name: 'Snowmass', region: 'Colorado', country: 'US', lat: 39.2099, lon: -106.9497, elevation: { base: 2473, mid: 3000, top: 3813 }, verticalDrop: 1340, lifts: 20, acres: 3332, website: 'https://www.aspensnowmass.com/four-mountains/snowmass', snowReportUrl: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report', camsUrl: 'https://www.aspensnowmass.com/four-mountains/mountain-cams', ikon: { included: true, access: 'limited' } },
 ];
 
+const OFFICIAL_TRAIL_MAPS: Record<string, string> = {
+  'arapahoe-basin-co': 'https://www.arapahoebasin.com/trail-maps',
+  'copper-mountain-co': 'https://www.coppercolorado.com/the-mountain/trail-area-maps/winter-trail-map',
+  'eldora-co': 'https://www.eldora.com/the-mountain/maps/alpine-trail-map',
+  'steamboat-co': 'https://www.steamboat.com/the-mountain/trail-map',
+  'winter-park-co': 'https://www.winterparkresort.com/the-mountain/mountain-information',
+  'aspen-mountain-co': 'https://www.aspensnowmass.com/discover/experiences/guides/trail-maps',
+  'aspen-highlands-co': 'https://www.aspensnowmass.com/discover/experiences/guides/trail-maps',
+  'buttermilk-co': 'https://www.aspensnowmass.com/discover/experiences/guides/trail-maps',
+  'snowmass-co': 'https://www.aspensnowmass.com/discover/experiences/guides/trail-maps',
+};
+for (const resort of COLORADO_IKON_RESORTS) {
+  resort.officialStatusUrl = resort.snowReportUrl;
+  resort.officialTrailMapUrl = OFFICIAL_TRAIL_MAPS[resort.slug];
+}
+
 export function getResortBySlug(slug: string): Resort | undefined {
   return COLORADO_IKON_RESORTS.find((r) => r.slug === slug) ?? RESORTS.find((r) => r.slug === slug);
 }

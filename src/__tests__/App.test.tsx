@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/test-utils';
 describe('App', () => {
   it('renders the decision workspace at /', () => {
     renderWithProviders(<App />, { initialEntries: ['/'] });
-    expect(screen.getByText('WHERE TO SKI')).toBeInTheDocument();
+    expect(screen.getByText('Morning dispatch')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /14-day decision matrix/i })).toBeInTheDocument();
   });
 

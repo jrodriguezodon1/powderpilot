@@ -1,8 +1,8 @@
 {
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/status/:slug", "destination": "/api/status/[slug]?slug=:slug" },
+    { "source": "/api/:path*", "destination": "/api/not-found" },
+    { "source": "/assets/:path*", "destination": "/api/not-found" },
+    { "source": "/:path*", "has": [{ "type": "header", "key": "accept", "value": ".*text/html.*" }], "destination": "/index.html" }
   ]
 }

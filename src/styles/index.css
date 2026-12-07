@@ -8,21 +8,21 @@
 }
 
 :root {
-  /* palette – Grafana-inspired deep navy */
-  --color-bg: #0b1120;
-  --color-surface: #141b2d;
-  --color-surface-raised: #1e2942;
-  --color-surface-alt: #2a3550;
-  --color-border: #1e3a5f;
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
-  --color-accent: #38bdf8;
-  --color-snow: #e0f2fe;
-  --color-text: #f1f5f9;
-  --color-text-muted: #94a3b8;
-  --color-danger: #ef4444;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
+  /* palette – warm cabin instrument */
+  --color-bg: #10211c;
+  --color-surface: #17241f;
+  --color-surface-raised: #22352d;
+  --color-surface-alt: #75543b;
+  --color-border: #75543b;
+  --color-primary: #c59a52;
+  --color-primary-hover: #ad8241;
+  --color-accent: #9cc8d1;
+  --color-snow: #eee8dc;
+  --color-text: #eee8dc;
+  --color-text-muted: #dcd3c3;
+  --color-danger: #b85f3d;
+  --color-success: #4f7d67;
+  --color-warning: #c59a52;
 
   /* semantic chart colors */
   --chart-snow: #38bdf8;
@@ -56,6 +56,7 @@
 
   /* type */
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Newsreader', 'Iowan Old Style', Charter, Georgia, serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
 
   /* z-index layers */
@@ -79,6 +80,11 @@ html,
 body,
 #root {
   min-height: 100dvh;
+}
+body {
+  background-color: #10211c;
+  background-image: radial-gradient(circle at 20% 10%, rgba(238,232,220,.035) 0 1px, transparent 1px), repeating-radial-gradient(ellipse at 70% 20%, transparent 0 28px, rgba(197,154,82,.025) 29px 30px);
+  background-size: 4px 4px, 160px 90px;
 }
 
 a {

@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, Outlet } from 'react-router-dom';
-import { Globe, ChevronUp, Info, Star } from 'lucide-react';
+import { Globe, ChevronUp, Info, Star, Download } from 'lucide-react';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone, TZ_OPTIONS, getUtcOffset } from '@/context/TimezoneContext';
 import { useShare } from '@/context/ShareContext';
 import { ShareButton } from '@/components/ShareButton';
 import { getConfiguredSourceUrl, UPSTREAM_SOURCE_URL } from '@/config/source';
+import { useInstallPrompt } from '@/pwa/install';
 // import { useSnowAlerts } from '@/hooks/useSnowAlerts';
 import './Layout.css';
 
@@ -17,6 +18,8 @@ export function Layout({ sourceUrl = getConfiguredSourceUrl() }: LayoutProps) {
   const { units, toggle, temp, elev } = useUnits();
   const { tzRaw, tzLabel, setTz } = useTimezone();
   const { cardData, selectedDayIdx } = useShare();
+  const installPrompt = useInstallPrompt();
+  const [installHelp, setInstallHelp] = useState(false);
   // const { statusTitle, toggleAlerts, isSupported, enabled, permission } = useSnowAlerts();
   const [tzOpen, setTzOpen] = useState(false);
   const [tzSearch, setTzSearch] = useState('');
@@ -82,6 +85,7 @@ export function Layout({ sourceUrl = getConfiguredSourceUrl() }: LayoutProps) {
   return (
     <div className="layout">
       <div className="fab-group">
+        {installPrompt.environment !== 'hidden' && <div className="install-action"><button className="fab" onClick={() => installPrompt.environment === 'prompt' ? void installPrompt.install() : setInstallHelp((value) => !value)}><Download size={14}/> Install</button>{installHelp && <div className="install-help" role="dialog" aria-label="Install PowderPilot"><strong>Add PowderPilot to your Home Screen</strong>{installPrompt.environment === 'ios-instructions' ? <><span>1. Tap Share in Safari</span><span>2. Choose “Add to Home Screen”</span><span>3. Tap Add</span></> : <span>Use your browser’s Install app or Add to Home Screen menu. PowderPilot never opens an install prompt without your click.</span>}</div>}</div>}
         <Link className="fab" to="/favorites" aria-label="Favorites" title="Favorites">
           <Star size={14} /> Favorites
         </Link>

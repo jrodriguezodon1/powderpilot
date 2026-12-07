@@ -5,6 +5,7 @@ import { UnitsProvider } from './context/UnitsContext';
 import { TimezoneProvider } from './context/TimezoneContext';
 import { ShareProvider } from './context/ShareContext';
 import { SnowAttributionProvider } from './context/SnowAttributionContext';
+import { UserLocationProvider } from './location/locationState';
 import { App } from './App';
 import { registerAppServiceWorker } from './pwa';
 import './styles/index.css';
@@ -16,9 +17,11 @@ function renderApp() {
         <TimezoneProvider>
           <ShareProvider>
             <SnowAttributionProvider>
-              <BrowserRouter>
-                <App />
-              </BrowserRouter>
+              <UserLocationProvider>
+                <BrowserRouter>
+                  <App />
+                </BrowserRouter>
+              </UserLocationProvider>
             </SnowAttributionProvider>
           </ShareProvider>
         </TimezoneProvider>

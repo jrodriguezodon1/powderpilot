@@ -4,12 +4,14 @@ import { ExternalLink, Wind, Snowflake, Gauge, Radio, ChevronDown } from 'lucide
 import type { ResortPlan } from '@/planner/transforms';
 import { useUnits } from '@/context/UnitsContext';
 import { fmtSnow } from '@/utils/weather';
+import { getTrailCatalog } from '@/data/trails';
 
 const fmtWind = (kph: number | undefined, imperial: boolean) => kph === undefined ? '—' : `${Math.round(imperial ? kph * 0.621371 : kph)} ${imperial ? 'mph' : 'km/h'}`;
 
 export function DecisionInspector({ plan, date, rank }: { plan: ResortPlan; date: string; rank: number }) {
   const day = plan.days.find((item) => item.date === date);
   const resort = plan.resort;
+  const trails = getTrailCatalog(resort.slug);
   const { snow, units } = useUnits();
   const [expanded, setExpanded] = useState(false);
   if (!day) return null;
@@ -33,6 +35,7 @@ export function DecisionInspector({ plan, date, rank }: { plan: ResortPlan; date
         {resort.snowReportUrl && <a href={resort.snowReportUrl} target="_blank" rel="noreferrer">Snow report <ExternalLink size={12}/></a>}
         {resort.camsUrl && <a href={resort.camsUrl} target="_blank" rel="noreferrer">Live cams <ExternalLink size={12}/></a>}
         <Link to={`/resort/${resort.slug}`}>Full forecast</Link>
+        {trails && <Link to={`/trails/${resort.slug}`}>Explore trail map · {trails.runs.features.filter((feature) => feature.properties.name).length} runs / {trails.lifts.features.filter((feature) => feature.properties.name).length} lifts</Link>}
       </nav>
       <p className="inspector__sources">Modeled guidance from <a aria-label="Open-Meteo source" href="https://open-meteo.com/en/docs" target="_blank" rel="noreferrer">Open-Meteo</a>. Cross-check official guidance at <a aria-label="Weather.gov source" href="https://www.weather.gov/" target="_blank" rel="noreferrer">Weather.gov</a>. Resort links are evidence; modeled snowfall is not an official observation.</p>
     </div>

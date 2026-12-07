@@ -1,0 +1,56 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import Map, { Layer, Marker, NavigationControl, Source, type MapLayerMouseEvent, type MapRef } from 'react-map-gl/maplibre';
+import { ArrowLeft, Crosshair, ExternalLink, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_STYLE_URL } from '@/config/map';
+import { configureMapWorker } from '@/config/mapWorker';
+import { getResortBySlug } from '@/data/resorts';
+import { getTrailCatalog, normalizeDifficulty, TRAIL_SOURCE, type TrailFeature, type TrailDifficulty } from '@/data/trails';
+import { useUserLocation } from '@/location/locationState';
+import { matchOperationalStatus, type OperationalState } from '@/status/adapters';
+import { STATUS_ALIASES } from '@/status/aliases';
+import { useOperationalStatus } from '@/status/useOperationalStatus';
+import './TrailMapPage.css';
+
+configureMapWorker();
+const colors:Record<TrailDifficulty,string>={green:'#3f8f64',blue:'#397ab8',black:'#222822','double-black':'#111',unknown:'#8b8173'};
+const EMPTY_ALIASES: Record<string,string> = {};
+function boundsFor(features: TrailFeature[]): [[number,number],[number,number]] | undefined {
+  const points:number[][]=[]; for (const f of features) { if (f.geometry.type==='LineString') points.push(...f.geometry.coordinates); else f.geometry.coordinates.forEach((line)=>points.push(...line)); }
+  if (!points.length) return undefined;
+  const minX = Math.min(...points.map((point) => point[0]!));
+  const minY = Math.min(...points.map((point) => point[1]!));
+  const maxX = Math.max(...points.map((point) => point[0]!));
+  const maxY = Math.max(...points.map((point) => point[1]!));
+  return [[minX, minY], [maxX, maxY]];
+}
+export function TrailMapPage() {
+  const { slug='' }=useParams(); const resort=getResortBySlug(slug); const catalog=getTrailCatalog(slug); const mapRef=useRef<MapRef>(null); const location=useUserLocation(); const operational=useOperationalStatus(slug);
+  const [query,setQuery]=useState(''); const [enabled,setEnabled]=useState<Set<TrailDifficulty>>(new Set(['green','blue','black','double-black','unknown'])); const [statusFilter,setStatusFilter]=useState<Set<OperationalState>>(new Set(['open','closed','hold','scheduled','unknown'])); const [selected,setSelected]=useState<(TrailFeature&{properties:TrailFeature['properties']&{liveStatus?:OperationalState;sourceName?:string}})>();
+  const [mapState,setMapState]=useState<'loading'|'ready'|'error'>('loading'); const [mapRetryKey,setMapRetryKey]=useState(0);
+  useEffect(()=>{if(mapState!=='loading')return;const timeout=window.setTimeout(()=>setMapState('error'),5000);return()=>window.clearTimeout(timeout)},[mapState,mapRetryKey]);
+  const aliases=STATUS_ALIASES[slug]??EMPTY_ALIASES;
+  const runMatch=useMemo(()=>matchOperationalStatus(catalog?.runs.features??[],operational.data?.trails??[],aliases),[catalog,operational.data,aliases]);
+  const liftMatch=useMemo(()=>matchOperationalStatus(catalog?.lifts.features??[],operational.data?.lifts??[],aliases),[catalog,operational.data,aliases]);
+  const liveRuns=runMatch.features as Array<TrailFeature&{properties:TrailFeature['properties']&{liveStatus:OperationalState;sourceName?:string}}>;
+  const liveLifts=liftMatch.features as Array<TrailFeature&{properties:TrailFeature['properties']&{liveStatus:OperationalState;sourceName?:string}}>;
+  const runs=useMemo(()=>liveRuns.filter((f)=>enabled.has(normalizeDifficulty(f.properties.difficulty))&&statusFilter.has(f.properties.liveStatus)&&(!query||f.properties.name?.toLowerCase().includes(query.toLowerCase()))),[liveRuns,enabled,statusFilter,query]);
+  const lifts=useMemo(()=>liveLifts.filter((f)=>statusFilter.has(f.properties.liveStatus)),[liveLifts,statusFilter]);
+  const all=useMemo(()=>catalog?[...catalog.runs.features,...catalog.lifts.features]:[],[catalog]); const bounds=useMemo(()=>boundsFor(all),[all]);
+  if (!resort||!catalog) return <main className="trail-empty"><h1>Trail map unavailable</h1><Link to="/">Back to planner</Link></main>;
+  const fit=()=>bounds&&mapRef.current?.fitBounds(bounds,{padding:50,duration:700}); const locate=()=>location.coordinates?mapRef.current?.flyTo({center:[location.coordinates.longitude,location.coordinates.latitude],zoom:13}):location.requestLocation();
+  const onClick=(event:MapLayerMouseEvent)=>{ const hit=event.features?.[0]; if (!hit) return; const source=(hit.layer.id==='lifts' ? liveLifts : liveRuns).find(f=>f.properties.id===hit.properties?.id); setSelected(source); };
+  const stale=Boolean(operational.data&&Date.now()-new Date(operational.data.sourceUpdatedAt||operational.data.observedAt).getTime()>15*60*1000);
+  return <div className="trail-page">
+    <header className="trail-header"><Link to="/" aria-label="Back to planner"><ArrowLeft/></Link><div><span>PowderPilot trail guide</span><h1>{resort.name}</h1></div><div className="trail-count"><strong>{catalog.runs.features.filter(f=>f.properties.name).length}</strong> named runs <strong>{catalog.lifts.features.filter(f=>f.properties.name).length}</strong> lifts</div></header>
+    <aside className="trail-tools"><label><Search size={15}/><input aria-label="Search runs" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a run"/></label><fieldset><legend>Difficulty</legend>{(Object.keys(colors) as TrailDifficulty[]).map(d=><label key={d}><input type="checkbox" checked={enabled.has(d)} onChange={()=>setEnabled(prev=>{const n=new Set(prev);if(n.has(d))n.delete(d);else n.add(d);return n;})}/><i style={{background:colors[d]}}/>{d.replace('-',' ')}</label>)}</fieldset><fieldset className="status-filter"><legend>Live status</legend>{(['open','closed','hold','scheduled','unknown'] as OperationalState[]).map(value=><label key={value}><input type="checkbox" checked={statusFilter.has(value)} onChange={()=>setStatusFilter(prev=>{const n=new Set(prev);if(n.has(value))n.delete(value);else n.add(value);return n;})}/><i className={`live-${value}`}/>{value}</label>)}</fieldset><section className="status-source"><div><strong>Prototype · official resort feed</strong>{stale&&<b>Stale</b>}<button onClick={operational.refresh} aria-label="Refresh live status"><RefreshCw size={13}/></button></div>{operational.loading&&<p>Loading operational status…</p>}{operational.error&&<p className="status-error">Live status unavailable: {operational.error}. Static geometry remains visible.</p>}{operational.data&&<><p>Updated {new Date(operational.data.sourceUpdatedAt||operational.data.observedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</p><p>{runMatch.matched}/{catalog.runs.features.length} runs · {liftMatch.matched}/{catalog.lifts.features.length} lifts matched</p><a href={operational.data.sourceUrl} target="_blank" rel="noreferrer">{operational.data.sourceLabel} <ExternalLink size={11}/></a></>}</section><button onClick={fit}>Fit to resort</button><button onClick={locate}><Crosshair size={15}/> {location.coordinates?'My location':'Locate me'}</button><p aria-live="polite">{location.message}</p></aside>
+    <div className="trail-map">{mapState==='loading'&&<div className="trail-map-state" role="status" aria-label="Map loading">Loading trail map…</div>}{mapState==='error'&&<div className="trail-map-state trail-map-state--error" role="alert" aria-label="Map error">Trail basemap could not load.<button aria-label="Retry map" onClick={()=>{setMapState('loading');setMapRetryKey(key=>key+1)}}><RotateCcw size={14}/> Retry map</button></div>}<Map key={mapRetryKey} ref={mapRef} initialViewState={{longitude:resort.lon,latitude:resort.lat,zoom:13}} mapStyle={MAP_STYLE_URL} maxZoom={17} attributionControl={{compact:true}} onLoad={()=>{setMapState('ready');fit()}} onError={()=>setMapState('error')} interactiveLayerIds={['runs','lifts']} onClick={onClick}>
+      <NavigationControl position="bottom-right"/><Source id="runs-source" type="geojson" data={{type:'FeatureCollection',features:runs} as never}><Layer id="runs" type="line" paint={{'line-color':['match',['get','liveStatus'],'open','#4f7d67','closed','#9a5140','hold','#c59a52','scheduled','#c59a52','#8b8173'],'line-width':['interpolate',['linear'],['zoom'],11,2,15,5],'line-opacity':.95}}/><Layer id="run-labels" type="symbol" minzoom={13} layout={{'symbol-placement':'line','text-field':['coalesce',['get','name'],''],'text-size':11,'text-font':['Open Sans Regular']}} paint={{'text-color':'#18201d','text-halo-color':'#eee8dc','text-halo-width':2}}/></Source>
+      <Source id="lifts-source" type="geojson" data={{type:'FeatureCollection',features:lifts} as never}><Layer id="lifts" type="line" paint={{'line-color':['match',['get','liveStatus'],'open','#4f7d67','closed','#9a5140','hold','#c59a52','scheduled','#c59a52','#8b8173'],'line-width':3,'line-dasharray':[2,1]}}/><Layer id="lift-labels" type="symbol" minzoom={13} layout={{'symbol-placement':'line','text-field':['coalesce',['get','name'],''],'text-size':10}} paint={{'text-color':'#75543b','text-halo-color':'#eee8dc','text-halo-width':2}}/></Source>
+      {location.coordinates&&<Marker longitude={location.coordinates.longitude} latitude={location.coordinates.latitude}><span className="user-location" role="img" aria-label="Your location"><i/></span></Marker>}
+    </Map></div>
+    <aside className="trail-detail" aria-live="polite">{selected?<><span>{selected.properties.liftType?'Lift':'Static trail data'}</span><h2>{selected.properties.name||'Unnamed feature'}</h2>{!selected.properties.liftType&&<p><b>Difficulty:</b> {normalizeDifficulty(selected.properties.difficulty).replace('-',' ')}</p>}<p><b>Type:</b> {selected.properties.liftType||'downhill run'}</p>{selected.properties.grooming&&<p><b>Grooming:</b> {selected.properties.grooming}</p>}{selected.properties.snowmaking!=null&&<p><b>Snowmaking:</b> {selected.properties.snowmaking?'mapped':'not mapped'}</p>}<strong className={`status-warning live-text-${selected.properties.liveStatus??'unknown'}`}>Live status: {selected.properties.liveStatus==='hold'?'on hold':selected.properties.liveStatus??'unknown'}{selected.properties.sourceName?` · official feed name: ${selected.properties.sourceName}`:' · no exact official-feed match'}</strong><a href={resort.officialStatusUrl||resort.snowReportUrl||resort.website} target="_blank" rel="noreferrer">Official live trail/lift status <ExternalLink size={13}/></a>{resort.officialTrailMapUrl&&<a href={resort.officialTrailMapUrl} target="_blank" rel="noreferrer">Official trail map <ExternalLink size={13}/></a>}</>:<><span>Static guide</span><h2>Select a run or lift</h2><p>Difficulty and geometry are reference data, not current operating status.</p></>}</aside>
+    <footer className="trail-attribution">Private noncommercial prototype · Operational status must be confirmed with resort signage or patrol before skiing · Upstream map build {new Date(TRAIL_SOURCE.buildTimestamp).toLocaleString()} · Local catalog generated {new Date(TRAIL_SOURCE.generatedAt).toLocaleDateString()} · Trail data © <a href="https://openskimap.org/" target="_blank" rel="noreferrer">OpenSkiData / OpenSkiMap</a> (ODbL), OpenStreetMap contributors, Skimap.org, Who&apos;s On First and Mapterhorn.</footer>
+  </div>;
+}
