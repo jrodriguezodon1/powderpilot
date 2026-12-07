@@ -1,14 +1,19 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { Outlet } from 'react-router-dom';
-import { Globe, ChevronUp, Info } from 'lucide-react';
+import { Link, Outlet } from 'react-router-dom';
+import { Globe, ChevronUp, Info, Star } from 'lucide-react';
 import { useUnits } from '@/context/UnitsContext';
 import { useTimezone, TZ_OPTIONS, getUtcOffset } from '@/context/TimezoneContext';
 import { useShare } from '@/context/ShareContext';
 import { ShareButton } from '@/components/ShareButton';
+import { getConfiguredSourceUrl, UPSTREAM_SOURCE_URL } from '@/config/source';
 // import { useSnowAlerts } from '@/hooks/useSnowAlerts';
 import './Layout.css';
 
-export function Layout() {
+interface LayoutProps {
+  sourceUrl?: string | null;
+}
+
+export function Layout({ sourceUrl = getConfiguredSourceUrl() }: LayoutProps) {
   const { units, toggle, temp, elev } = useUnits();
   const { tzRaw, tzLabel, setTz } = useTimezone();
   const { cardData, selectedDayIdx } = useShare();
@@ -77,6 +82,9 @@ export function Layout() {
   return (
     <div className="layout">
       <div className="fab-group">
+        <Link className="fab" to="/favorites" aria-label="Favorites" title="Favorites">
+          <Star size={14} /> Favorites
+        </Link>
         <button
           className="fab"
           onClick={toggle}
@@ -151,7 +159,7 @@ export function Layout() {
             <div className="info-popover__panel">
               <h3 className="info-popover__title">How Snowfall is Calculated</h3>
               <p className="info-popover__intro">
-                Pow.fyi doesn&apos;t just show raw API numbers — it runs a multi-step accuracy
+                PowderPilot doesn&apos;t just show raw API numbers — it runs a multi-step accuracy
                 pipeline to produce snowfall estimates competitive with paid services:
               </p>
 
@@ -167,7 +175,7 @@ export function Layout() {
               <h4>Temperature-dependent snow-liquid ratio (SLR)</h4>
               <p>
                 Open-Meteo&apos;s built-in snowfall uses a fixed ~7:1 ratio, which drastically
-                underestimates snow in cold mountain conditions. Pow.fyi recalculates snowfall from
+                underestimates snow in cold mountain conditions. PowderPilot recalculates snowfall from
                 total precipitation using a variable SLR (10:1 at 0°C up to 20:1 below −15°C),
                 adjusted by:
               </p>
@@ -185,7 +193,7 @@ export function Layout() {
               <h4>Freezing level rain/snow split</h4>
               <p>
                 The API&apos;s rain/snow split is computed at grid-cell elevation, not your ski
-                resort&apos;s actual elevation. Pow.fyi re-splits precipitation using the
+                resort&apos;s actual elevation. PowderPilot re-splits precipitation using the
                 station&apos;s elevation vs the freezing level height, eliminating phantom rain at
                 sub-freezing temperatures.
               </p>
@@ -219,18 +227,23 @@ export function Layout() {
             <a href="https://www.weather.gov/documentation/services-web-api" target="_blank" rel="noopener noreferrer">NWS Weather.gov</a>.
           </p>
           <p>
-            Pow.fyi is{' '}
-            <a href="https://github.com/Ofekw/pow.fyi" target="_blank" rel="noopener noreferrer">open-source</a>
-            {' '}&amp; non-commercial.
+            This noncommercial prototype uses the public weather endpoint. Monetized deployments
+            must configure <code>VITE_OPEN_METEO_BASE_URL</code> with a licensed paid endpoint.
           </p>
-          <a
-            className="footer__feedback"
-            href="https://github.com/Ofekw/pow.fyi/issues"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Submit Feedback
-          </a>
+          <p>
+            PowderPilot is an open-source, MIT-licensed fork. See the{' '}
+            <a href={UPSTREAM_SOURCE_URL} target="_blank" rel="noopener noreferrer">upstream Pow.fyi project</a>.
+          </p>
+          {sourceUrl && (
+            <a
+              className="footer__feedback"
+              href={sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Source
+            </a>
+          )}
         </div>
       </footer>
 

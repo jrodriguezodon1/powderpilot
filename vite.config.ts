@@ -13,9 +13,9 @@ export default defineConfig({
       filename: 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Pow.fyi',
-        short_name: 'Pow.fyi',
-        description: 'Free & open-source ski resort snow forecasts',
+        name: 'PowderPilot',
+        short_name: 'PowderPilot',
+        description: 'Know where to ski tomorrow. Colorado snow forecasts and Powder Scores.',
         theme_color: '#1e40af',
         background_color: '#0f172a',
         display: 'standalone',

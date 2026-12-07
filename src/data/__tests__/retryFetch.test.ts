@@ -88,6 +88,24 @@ describe('fetchJSONWithRetry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('passes caller cancellation to fetch and never retries abort errors', async () => {
+    const controller = new AbortController();
+    const abortingFetch = mock(async (_url: string, init?: RequestInit) => {
+      controller.abort();
+      throw init?.signal?.reason ?? new DOMException('Aborted', 'AbortError');
+    });
+    globalThis.fetch = abortingFetch as unknown as typeof fetch;
+
+    await expect(fetchJSONWithRetry(
+      'https://example.com/abort',
+      { signal: controller.signal },
+      { maxRetries: 4, baseDelayMs: 0, maxDelayMs: 0, cacheTtlMs: 0 },
+    )).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(abortingFetch).toHaveBeenCalledTimes(1);
+    expect(abortingFetch.mock.calls[0]![1]?.signal?.aborted).toBe(true);
+  });
+
   it('returns cached response on second call to same URL', async () => {
     steps = [jsonResponse({ val: 1 })];
 
@@ -101,6 +119,27 @@ describe('fetchJSONWithRetry', () => {
     expect(first.val).toBe(1);
     expect(second.val).toBe(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not share cached GET responses across different request headers', async () => {
+    steps = [jsonResponse({ val: 1 }), jsonResponse({ val: 2 })];
+    const url = 'https://example.com/header-cache';
+    const opts = { cacheTtlMs: 60_000, maxRetries: 0 };
+
+    const first = await fetchJSONWithRetry<{ val: number }>(
+      url,
+      { headers: { Accept: 'application/json', 'X-Variant': 'alpha' } },
+      opts,
+    );
+    const second = await fetchJSONWithRetry<{ val: number }>(
+      url,
+      { headers: new Headers([['x-variant', 'beta'], ['accept', 'application/json']]) },
+      opts,
+    );
+
+    expect(first.val).toBe(1);
+    expect(second.val).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('does not cache when cacheTtlMs is 0', async () => {

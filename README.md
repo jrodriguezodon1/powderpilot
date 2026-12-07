@@ -1,90 +1,65 @@
-# ❄️ [Pow.fyi](https://pow.fyi)
+# PowderPilot
 
-Free & open-source ski resort snow forecasts — an alternative to OpenSnow / Snow-Forecast.
+**Know where to ski tomorrow.** PowderPilot compares tomorrow's forecast at six Colorado resorts: Eldora, Winter Park, Copper Mountain, Breckenridge, Vail, and Steamboat.
 
-**Live features (MVP):**
+The home screen ranks all six by a transparent 0–100 Powder Score, even when no favorites have been selected. Search, local favorites, and the full resort detail experience remain available.
 
-- Browse 30+ curated North American ski resorts
-- 7-day forecast with snow / rain / high / low / feels-like / UV / freezing altitude
-- Toggle between **Base**, **Mid**, and **Top** elevation forecasts
-- Hourly detail charts (72 h)
-- Historical snowfall aggregated by month (last 3 seasons)
-- Favorite resorts (saved locally on your device)
-- Installable PWA — works offline (app shell) and on mobile home screens
+## Colorado MVP
 
-## Tech Stack
+Each comparison card shows:
 
-| Layer | Choice |
-|-------|--------|
-| Framework | React 19 + TypeScript |
-| Build | Vite 6 (via Bun) |
-| Charts | Apache ECharts 6 |
-| Weather data | [Open-Meteo](https://open-meteo.com/) multi-model + [NWS Weather.gov](https://www.weather.gov/documentation/services-web-api) (US) |
-| PWA | vite-plugin-pwa + Workbox |
-| State | React hooks + localStorage |
-| Styling | Vanilla CSS (dark theme, responsive) |
+- next 24-hour and next 72-hour snowfall
+- wind risk and rain/freezing-level risk
+- Powder Score and confidence label
+- a short explanation, forecast fetch-completion time, and NWS guidance timestamp when available
 
-## Getting Started
+Powder Score weights are inspectable in `src/utils/powderScore.ts`: next-24-hour snow 50%, next-72-hour snow 25%, wind 15%, and rain/freezing risk 10%. Missing inputs are handled safely and the score is always clamped to 0–100.
+
+> Weather forecasts are estimates. PowderPilot is not a substitute for official avalanche forecasts, resort operations, road conditions, closures, or your own safety judgment.
+
+## Weather pipeline
+
+PowderPilot uses the existing client-side forecast pipeline:
+
+1. Open-Meteo multi-model averaging (GFS, ECMWF, HRRR for US resorts)
+2. temperature-dependent snow-liquid ratio adjusted for humidity and wind
+3. elevation-aware freezing-level rain/snow split
+4. optional NWS Weather.gov snowfall blending for US resorts
+
+Source timestamps and provider attribution are shown in the product UI.
+
+## Development
 
 ```bash
-# Install dependencies
 bun install
-
-# Start dev server
 bun run dev
-
-# Type-check
+bun test
 bun run typecheck
-
-# Build for production
+bun run lint
 bun run build
-
-# Preview production build
-bun run preview
 ```
 
-## How Snowfall is Calculated
+Optional API configuration:
 
-Pow.fyi doesn't just show raw API numbers — it runs a multi-step accuracy pipeline to produce snowfall estimates competitive with paid services:
+```bash
+VITE_OPEN_METEO_BASE_URL=https://api.open-meteo.com/v1
+VITE_SOURCE_URL=https://github.com/your-org/powderpilot
+```
 
-1. **Multi-model averaging** — Each forecast fetches **3 weather models** in parallel from Open-Meteo and averages their output. US resorts use GFS + ECMWF + HRRR (3 km high-res). Canadian resorts use GFS + ECMWF + GEM. Precipitation uses the **median** (resistant to outlier spikes); temperature and wind use the **mean**. This alone reduces forecast error by ~15-30% vs any single model.
+PowderPilot is a noncommercial prototype. The public Open-Meteo endpoint above is its development fallback. Monetization requires an appropriate Open-Meteo commercial API plan/license and `VITE_OPEN_METEO_BASE_URL` set to the licensed paid customer endpoint (or another properly licensed provider).
 
-2. **Temperature-dependent snow-liquid ratio (SLR)** — Open-Meteo's built-in snowfall uses a fixed ~7:1 ratio, which drastically underestimates snow in cold mountain conditions. Pow.fyi recalculates snowfall from total precipitation using a variable SLR (10:1 at 0°C up to 20:1 below −15°C), adjusted by:
-   - **Humidity**: High moisture (≥80% RH) boosts SLR by 10-15% (larger dendritic crystals → fluffier snow)
-   - **Wind speed**: Strong wind (≥30 km/h) reduces SLR by 10-20% (mechanical compaction + sublimation)
+`VITE_SOURCE_URL` is optional and must identify the actual PowderPilot source repository for the deployment. When it is unset, the UI hides the distinct “View Source” link and shows Pow.fyi only as upstream fork attribution.
 
-3. **Freezing level rain/snow split** — The API's rain/snow split is computed at grid-cell elevation, not your ski resort's actual elevation. Pow.fyi re-splits precipitation using the station's elevation vs the freezing level height, eliminating phantom rain at sub-freezing temperatures.
+## Scope
 
-4. **NWS cross-reference (US only)** — For US resorts, NWS Weather.gov forecaster-adjusted snowfall amounts are fetched and blended with the model average (30% NWS / 70% model). NWS forecasters manually tune QPF and snow ratios for local terrain — this adds human expertise to the pipeline.
+This MVP intentionally has no backend, authentication, payment, maps, radar, or native app. Favorites stay in local browser storage.
 
-## Data Sources & Attribution
+## Attribution
 
-Weather data is provided by **[Open-Meteo](https://open-meteo.com/)** under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license. Models used: [GFS](https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast) (NOAA), [ECMWF IFS](https://www.ecmwf.int/en/forecasts/datasets/open-data) (European Centre), [HRRR](https://rapidrefresh.noaa.gov/hrrr/) (NOAA high-res), and [GEM](https://weather.gc.ca/grib/grib2_glb_25km_e.html) (Environment Canada).
+Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and [NWS Weather.gov](https://www.weather.gov/documentation/services-web-api) (public domain). Models include GFS, ECMWF, and HRRR.
 
-US snowfall forecasts are cross-referenced with the **[National Weather Service API](https://www.weather.gov/documentation/services-web-api)** (public domain, no API key required).
-
-> This project uses the Open-Meteo free non-commercial tier. If you intend to
-> use Pow.fyi commercially, you must obtain your own Open-Meteo API licence or
-> swap in an alternative provider.
-
-Resort metadata is curated from public sources (elevations, coordinates, facility counts).
-
-## Roadmap
-
-- [x] Multi-model forecast averaging (GFS, ECMWF, HRRR/GEM)
-- [x] Improved SLR with humidity & wind corrections
-- [x] NWS snowfall cross-reference (US resorts)
-- [x] Snow depth tracking
-- [x] Unit toggle (°F/°C, in/cm, ft/m)
-- [x] Timezone picker (13 NA zones + UTC)
-- [x] Snow alerts (Android PWA)
-- [ ] More resorts (global coverage)
-- [ ] Map-based resort browser (MapLibre GL)
-- [ ] Snow report / current conditions
-- [ ] Webcam links
-- [ ] Backend for accounts, cross-device favorites, alerts
-- [ ] Trail map overlays
+PowderPilot is an MIT-licensed fork of the [upstream Pow.fyi project](https://github.com/Ofekw/pow.fyi). That link is upstream attribution, not the PowderPilot deployment's source repository. Configure the latter with `VITE_SOURCE_URL` when one exists. Original project attribution and the MIT license are preserved.
 
 ## License
 
-MIT
+[MIT](LICENSE)

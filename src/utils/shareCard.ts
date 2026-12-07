@@ -123,7 +123,7 @@ export function renderShareCard(data: ShareCardData): HTMLCanvasElement {
   ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'top';
   // Snowflake unicode ❄
-  ctx.fillText('❄ Pow.fyi', PAD, y);
+  ctx.fillText('❄ PowderPilot', PAD, y);
 
   // Date range on the right
   if (daily.length > 0) {
@@ -238,7 +238,7 @@ export function renderShareCard(data: ShareCardData): HTMLCanvasElement {
 
   ctx.fillStyle = TEXT_MUTED;
   ctx.font = '12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`pow.fyi/resort/${resort.slug}`, PAD, y);
+  ctx.fillText(`PowderPilot · ${resort.slug}`, PAD, y);
 
   // "Powered by Open-Meteo" on the right
   ctx.fillStyle = TEXT_MUTED;

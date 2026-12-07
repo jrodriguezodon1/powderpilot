@@ -102,7 +102,7 @@ export function ResortPage() {
     const fetchedAt = forecast?.fetchedAt;
     if (fetchedAt && fetchedAt !== prevFetchedAtRef.current) {
       prevFetchedAtRef.current = fetchedAt;
-      setLastRefreshed(new Date());
+      setLastRefreshed(new Date(fetchedAt));
     }
   }, [forecast?.fetchedAt]);
 
@@ -160,12 +160,13 @@ export function ResortPage() {
   useEffect(() => {
     if (!resort) return;
     let cancelled = false;
+    const controller = new AbortController();
     setHistLoading(true);
     // Always fetch recent days at mid elevation — this avoids unnecessary
     // refetches when the user toggles the elevation band picker.  The recent
     // snowfall history is a rough reference, so mid-elevation is an acceptable
     // approximation regardless of the selected band.
-    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz)
+    fetchForecast(resort.lat, resort.lon, resort.elevation.mid, 'mid', 1, 14, tz, controller.signal)
       .then((result) => {
         if (!cancelled) {
           const today = todayIsoInTimezone(tz);
@@ -174,7 +175,7 @@ export function ResortPage() {
       })
       .catch(() => { /* ignore */ })
       .finally(() => { if (!cancelled) setHistLoading(false); });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [resort, tz]);
 
   // Reset selected day when forecast data is refetched (not on band change).

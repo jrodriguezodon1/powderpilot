@@ -108,11 +108,15 @@ describe('Layout', () => {
     expect(screen.getByText(/open-source/i)).toBeInTheDocument();
   });
 
-  it('renders Submit Feedback link', () => {
+  it('hides the distinct source link when no PowderPilot source URL is configured', () => {
     renderWithProviders(<Layout />);
-    const link = screen.getByText('Submit Feedback');
-    expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute('href', 'https://github.com/Ofekw/pow.fyi/issues');
+    expect(screen.queryByRole('link', { name: /view source/i })).toBeNull();
+    expect(screen.getByRole('link', { name: /upstream pow\.fyi/i })).toHaveAttribute('href', 'https://github.com/Ofekw/pow.fyi');
+  });
+
+  it('renders the configured PowderPilot source separately from upstream attribution', () => {
+    renderWithProviders(<Layout sourceUrl="https://example.com/powderpilot" />);
+    expect(screen.getByRole('link', { name: /view source/i })).toHaveAttribute('href', 'https://example.com/powderpilot');
   });
 
   it('renders the info FAB', () => {

@@ -15,7 +15,13 @@ import { averageHourlyArrays, averageDailyArrays } from '@/utils/modelAverage';
 import type { RawHourly, RawDaily } from '@/utils/modelAverage';
 import { fetchJSONWithRetry } from '@/data/retryFetch';
 
-const BASE = 'https://api.open-meteo.com/v1';
+const PUBLIC_OPEN_METEO_BASE_URL = 'https://api.open-meteo.com/v1';
+
+export function resolveOpenMeteoBaseUrl(configuredUrl: string | undefined): string {
+  return (configuredUrl?.trim() || PUBLIC_OPEN_METEO_BASE_URL).replace(/\/+$/, '');
+}
+
+const BASE = resolveOpenMeteoBaseUrl(import.meta.env.VITE_OPEN_METEO_BASE_URL);
 
 /* ── helpers ────────────────────────────────────── */
 
@@ -25,8 +31,8 @@ function qs(params: Record<string, string | number | boolean>): string {
     .join('&');
 }
 
-async function fetchJSON<T>(url: string): Promise<T> {
-  return fetchJSONWithRetry<T>(url, undefined, { label: 'Open-Meteo' });
+async function fetchJSON<T>(url: string, signal?: AbortSignal): Promise<T> {
+  return fetchJSONWithRetry<T>(url, { signal }, { label: 'Open-Meteo' });
 }
 
 /* ── Forecast ───────────────────────────────────── */
@@ -63,6 +69,7 @@ const DAILY_VARS = [
 ].join(',');
 
 export interface OMForecastResponse {
+  utc_offset_seconds?: number;
   hourly: {
     time: string[];
     temperature_2m: number[];
@@ -231,6 +238,7 @@ export async function fetchForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  signal?: AbortSignal,
 ): Promise<BandForecast> {
   const params: Record<string, string | number | boolean> = {
     latitude: lat,
@@ -244,11 +252,13 @@ export async function fetchForecast(
   if (pastDays > 0) params.past_days = pastDays;
   const url = `${BASE}/forecast?${qs(params)}`;
 
-  const data = await fetchJSON<OMForecastResponse>(url);
+  const data = await fetchJSON<OMForecastResponse>(url, signal);
   const hourly = mapHourly(data.hourly, elevation);
   return {
     band,
     elevation,
+    modelCount: 1,
+    utcOffsetSeconds: data.utc_offset_seconds ?? 0,
     hourly,
     daily: mapDaily(data.daily, hourly),
   };
@@ -270,6 +280,7 @@ export async function fetchMultiModelForecast(
   forecastDays: number = 7,
   pastDays: number = 0,
   timezone: string = 'auto',
+  signal?: AbortSignal,
 ): Promise<BandForecast> {
   // Fire all model fetches in parallel; collect successes
   const results = await Promise.allSettled(
@@ -286,7 +297,7 @@ export async function fetchMultiModelForecast(
       };
       if (pastDays > 0) params.past_days = pastDays;
       const url = `${BASE}/forecast?${qs(params)}`;
-      return fetchJSON<OMForecastResponse>(url);
+      return fetchJSON<OMForecastResponse>(url, signal);
     }),
   );
 
@@ -300,14 +311,21 @@ export async function fetchMultiModelForecast(
 
   // If no model succeeded, fall back to the default best_match call
   if (successful.length === 0) {
-    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone);
+    return fetchForecast(lat, lon, elevation, band, forecastDays, pastDays, timezone, signal);
   }
 
   // If only one model returned data, just use it directly
   if (successful.length === 1) {
     const data = successful[0]!;
     const hourly = mapHourly(data.hourly, elevation);
-    return { band, elevation, hourly, daily: mapDaily(data.daily, hourly) };
+    return {
+      band,
+      elevation,
+      modelCount: 1,
+      utcOffsetSeconds: data.utc_offset_seconds ?? 0,
+      hourly,
+      daily: mapDaily(data.daily, hourly),
+    };
   }
 
   // Average raw hourly + daily across models, then apply recalc
@@ -322,6 +340,8 @@ export async function fetchMultiModelForecast(
   return {
     band,
     elevation,
+    modelCount: successful.length,
+    utcOffsetSeconds: successful[0]?.utc_offset_seconds ?? 0,
     hourly,
     daily: mapDaily(avgDaily as OMForecastResponse['daily'], hourly),
   };
@@ -346,6 +366,7 @@ export async function fetchHistorical(
   startDate: string,
   endDate: string,
   timezone: string = 'auto',
+  signal?: AbortSignal,
 ): Promise<HistoricalSnowDay[]> {
   const url = `${BASE}/archive?${qs({
     latitude: lat,
@@ -357,7 +378,7 @@ export async function fetchHistorical(
     timezone,
   })}`;
 
-  const data = await fetchJSON<OMHistoricalResponse>(url);
+  const data = await fetchJSON<OMHistoricalResponse>(url, signal);
   return data.daily.time.map((t, i) => ({
     date: t,
     snowfall: data.daily.snowfall_sum[i]!,

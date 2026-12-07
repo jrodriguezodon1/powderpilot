@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const DEFAULT_TITLE = 'Pow.fyi — Ski Resort Snow Forecasts';
+const DEFAULT_TITLE = 'PowderPilot — Know where to ski tomorrow';
 
 function setMeta(property: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[property="${property}"]`);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { isForecastResponsePayload } from '@/data/openmeteo';
+import { isForecastResponsePayload, resolveOpenMeteoBaseUrl } from '@/data/openmeteo';
 import type { OMForecastResponse } from '@/data/openmeteo';
 
 function makeValidPayload(): OMForecastResponse {
@@ -37,6 +37,13 @@ function makeValidPayload(): OMForecastResponse {
     },
   };
 }
+
+describe('Open-Meteo base URL', () => {
+  it('uses the public endpoint as fallback and normalizes configured URLs', () => {
+    expect(resolveOpenMeteoBaseUrl(undefined)).toBe('https://api.open-meteo.com/v1');
+    expect(resolveOpenMeteoBaseUrl('https://customer-api.open-meteo.com/v1/')).toBe('https://customer-api.open-meteo.com/v1');
+  });
+});
 
 describe('isForecastResponsePayload', () => {
   it('returns true for valid forecast payloads', () => {

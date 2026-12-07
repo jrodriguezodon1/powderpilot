@@ -4,8 +4,9 @@ import { Star } from 'lucide-react';
 import { WeatherIcon } from '@/components/icons';
 import type { Resort, DailyMetrics, HourlyMetrics } from '@/types';
 import { fetchMultiModelForecast } from '@/data/openmeteo';
-import { fetchNWSSnowfall, nwsToSnowMap } from '@/data/nws';
-import { modelsForCountry, blendWithNWS } from '@/utils/modelAverage';
+import { fetchNWSSnowfall } from '@/data/nws';
+import { modelsForCountry } from '@/utils/modelAverage';
+import { blendHourlyWithNWS, updateDailySnowfallFromHourly } from '@/utils/powderScore';
 import { weatherDescription, fmtTemp, fmtSnow, fmtElevation } from '@/utils/weather';
 import { todayIsoInTimezone } from '@/utils/dateKey';
 import { useUnits } from '@/context/UnitsContext';
@@ -44,6 +45,7 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
     async function load() {
       setLoading(true);
@@ -60,6 +62,7 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
             14,
             0,
             tz,
+            controller.signal,
           ),
           fetchMultiModelForecast(
             resort.lat,
@@ -70,6 +73,7 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
             5,
             14,
             tz,
+            controller.signal,
           ),
         ]);
 
@@ -85,16 +89,15 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
         // US resorts: apply the same optional NWS blend used by useForecast.
         if (resort.country === 'US') {
           try {
-            const nwsDays = await fetchNWSSnowfall(resort.lat, resort.lon);
-            const nwsMap = nwsToSnowMap(nwsDays);
-            if (nwsMap.size > 0) {
-              const blended = blendWithNWS(dailyDays, nwsMap);
-              for (const day of dailyDays) {
-                const blendedValue = blended.get(day.date);
-                if (blendedValue !== undefined) {
-                  day.snowfallSum = blendedValue;
-                }
-              }
+            const intervals = await fetchNWSSnowfall(resort.lat, resort.lon, controller.signal);
+            if (intervals.length > 0 && futureData) {
+              futureData.hourly = blendHourlyWithNWS(
+                futureData.hourly,
+                intervals,
+                new Date(),
+                futureData.utcOffsetSeconds,
+              );
+              updateDailySnowfallFromHourly(dailyDays, futureData.hourly);
             }
           } catch {
             // NWS is optional — continue with model-only data.
@@ -140,7 +143,7 @@ export function FavoriteCard({ resort, onToggleFavorite, loadDelay = 0, onDataLo
     // stagger value that shouldn't re-trigger fetches if the parent re-renders.
     // Changing tz will re-fetch all cards with their stagger delays again.
     const timer = setTimeout(() => { void load(); }, loadDelay);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resort, tz]);
 

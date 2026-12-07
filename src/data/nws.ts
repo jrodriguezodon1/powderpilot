@@ -1,170 +1,129 @@
-/**
- * NWS Weather.gov API client — US-only, free, no API key, CORS-enabled.
- *
- * Provides quantitative snowfall forecasts from the National Weather Service.
- * NWS forecasters manually adjust QPF and snow ratios for local conditions,
- * adding "human intelligence" to our pipeline.
- *
- * Two-step lookup:
- *   1. GET /points/{lat},{lon}         → gridId, gridX, gridY
- *   2. GET /gridpoints/{id}/{x},{y}/forecastGridData → snowfallAmount
- *
- * The snowfallAmount field contains ISO 8601 interval/duration pairs with
- * values in meters.  We convert to cm and bucket into daily totals.
- */
+/** NWS Weather.gov quantitative snowfall client (US only). */
 
-import { fetchJSONWithRetry } from '@/data/retryFetch';
+import { fetchJSONWithRetry, isAbortError } from '@/data/retryFetch';
+import { getConfiguredSourceUrl, resolveNwsUserAgent } from '@/config/source';
+
 const NWS_BASE = 'https://api.weather.gov';
 
-/* ── types ──────────────────────────────────────── */
-
 interface NWSPointsResponse {
-  properties: {
-    gridId: string;
-    gridX: number;
-    gridY: number;
-  };
+  properties: { gridId: string; gridX: number; gridY: number };
 }
 
-interface NWSGridValue {
-  validTime: string; // e.g. "2026-02-18T06:00:00+00:00/PT6H"
+export interface NWSGridValue {
+  validTime: string;
   value: number | null;
 }
 
 interface NWSGridDataResponse {
   properties: {
-    snowfallAmount?: {
-      uom: string;
-      values: NWSGridValue[];
-    };
+    updateTime?: string;
+    snowfallAmount?: { uom: string; values: NWSGridValue[] };
   };
 }
 
-export interface NWSDailySnowfall {
-  /** ISO date string (YYYY-MM-DD) */
-  date: string;
-  /** Snowfall in cm */
+export interface NWSSnowfallInterval {
+  /** Inclusive UTC interval start. */
+  startTime: string;
+  /** Exclusive UTC interval end. */
+  endTime: string;
+  /** Total snowfall guidance over this interval, in cm. */
   snowfallCm: number;
+  /** NWS grid product update time, when supplied by Weather.gov. */
+  sourceUpdatedAt?: string;
 }
 
-/* ── helpers ────────────────────────────────────── */
+function durationMs(duration: string): number | null {
+  const match = duration.match(/^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/);
+  if (!match) return null;
+  const milliseconds = (
+    Number(match[1] ?? 0) * 24 * 60 * 60
+    + Number(match[2] ?? 0) * 60 * 60
+    + Number(match[3] ?? 0) * 60
+    + Number(match[4] ?? 0)
+  ) * 1000;
+  return milliseconds > 0 ? milliseconds : null;
+}
 
-async function nwsFetch<T>(url: string): Promise<T> {
+function unitToCentimeters(uom: string): number {
+  const normalized = uom.toLowerCase();
+  if (normalized.endsWith(':mm') || normalized.includes('millimeter')) return 0.1;
+  if (normalized.endsWith(':cm') || normalized.includes('centimeter')) return 1;
+  return 100;
+}
+
+export function parseNwsSnowfallValues(
+  values: NWSGridValue[],
+  uom: string,
+  updateTime?: string,
+): NWSSnowfallInterval[] {
+  const multiplier = unitToCentimeters(uom);
+  const parsedUpdateTime = updateTime ? Date.parse(updateTime) : Number.NaN;
+  const sourceUpdatedAt = Number.isFinite(parsedUpdateTime)
+    ? new Date(parsedUpdateTime).toISOString()
+    : undefined;
+  const intervals: NWSSnowfallInterval[] = [];
+
+  for (const entry of values) {
+    if (entry.value === null || entry.value < 0) continue;
+    const [startText, durationText, ...extra] = entry.validTime.split('/');
+    const start = Date.parse(startText ?? '');
+    const length = durationMs(durationText ?? '');
+    if (extra.length > 0 || !Number.isFinite(start) || length === null) continue;
+
+    intervals.push({
+      startTime: new Date(start).toISOString(),
+      endTime: new Date(start + length).toISOString(),
+      snowfallCm: Math.round(entry.value * multiplier * 100) / 100,
+      ...(sourceUpdatedAt ? { sourceUpdatedAt } : {}),
+    });
+  }
+
+  return intervals.sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+async function nwsFetch<T>(url: string, signal?: AbortSignal): Promise<T> {
   return fetchJSONWithRetry<T>(
     url,
     {
+      signal,
       headers: {
         Accept: 'application/geo+json',
-        'User-Agent': 'Pow.fyi/1.0 (https://github.com/Ofekw/pow.fyi)',
+        'User-Agent': resolveNwsUserAgent(getConfiguredSourceUrl() ?? undefined),
       },
     },
     { label: 'NWS' },
   );
 }
 
-/**
- * Parse an ISO 8601 interval string into start date (YYYY-MM-DD) and duration
- * in hours.  Example: "2026-02-18T06:00:00+00:00/PT6H" → { date: "2026-02-18", hours: 6 }
- */
-function parseInterval(validTime: string): { startDate: string; hours: number } | null {
-  const parts = validTime.split('/');
-  if (parts.length !== 2) return null;
-
-  const startDate = parts[0]!.slice(0, 10); // "YYYY-MM-DD"
-
-  // Parse ISO 8601 duration (e.g. PT6H, PT12H, P1D, PT1H)
-  const dur = parts[1]!;
-  let hours = 0;
-  const dayMatch = dur.match(/(\d+)D/);
-  const hourMatch = dur.match(/(\d+)H/);
-  if (dayMatch) hours += parseInt(dayMatch[1]!, 10) * 24;
-  if (hourMatch) hours += parseInt(hourMatch[1]!, 10);
-  if (hours === 0) hours = 1; // fallback
-
-  return { startDate, hours };
-}
-
-/* ── public API ─────────────────────────────────── */
-
-/**
- * Fetch NWS gridpoint metadata for a lat/lon coordinate.
- * Returns the grid office ID, gridX, and gridY needed for data fetch.
- * Throws if the location is outside NWS coverage (non-US).
- */
 export async function fetchNWSGridpoint(
   lat: number,
   lon: number,
+  signal?: AbortSignal,
 ): Promise<{ gridId: string; gridX: number; gridY: number }> {
   const url = `${NWS_BASE}/points/${lat.toFixed(4)},${lon.toFixed(4)}`;
-  const data = await nwsFetch<NWSPointsResponse>(url);
-  return {
-    gridId: data.properties.gridId,
-    gridX: data.properties.gridX,
-    gridY: data.properties.gridY,
-  };
+  const data = await nwsFetch<NWSPointsResponse>(url, signal);
+  return data.properties;
 }
 
 /**
- * Fetch NWS quantitative snowfall forecast for a gridpoint.
- * Returns daily snowfall amounts in cm for the next several days.
- *
- * Gracefully returns an empty array on any error (NWS is occasionally
- * unreliable with 500 errors).
+ * Fetch interval-preserving NWS snowfall guidance. Optional provider failures
+ * return no guidance; caller cancellation is always propagated.
  */
 export async function fetchNWSSnowfall(
   lat: number,
   lon: number,
-): Promise<NWSDailySnowfall[]> {
+  signal?: AbortSignal,
+): Promise<NWSSnowfallInterval[]> {
   try {
-    const { gridId, gridX, gridY } = await fetchNWSGridpoint(lat, lon);
-
+    const { gridId, gridX, gridY } = await fetchNWSGridpoint(lat, lon, signal);
     const url = `${NWS_BASE}/gridpoints/${gridId}/${gridX},${gridY}`;
-    const data = await nwsFetch<NWSGridDataResponse>(url);
-
-    const snowfallValues = data.properties.snowfallAmount?.values;
-    if (!snowfallValues || snowfallValues.length === 0) return [];
-
-    // Determine unit multiplier (API returns meters by default)
-    const uom = data.properties.snowfallAmount?.uom ?? '';
-    const toCm = uom.includes('m') && !uom.includes('mm') ? 100 : uom.includes('mm') ? 0.1 : 100;
-
-    // Bucket intervals into daily totals
-    const dailyMap = new Map<string, number>();
-
-    for (const entry of snowfallValues) {
-      if (entry.value === null || entry.value <= 0) continue;
-
-      const parsed = parseInterval(entry.validTime);
-      if (!parsed) continue;
-
-      const valueCm = entry.value * toCm;
-
-      // For intervals spanning multiple days, we distribute evenly
-      // For simplicity, assign the full value to the start date
-      // (most NWS intervals are 6h, fitting well within a single day)
-      const existing = dailyMap.get(parsed.startDate) ?? 0;
-      dailyMap.set(parsed.startDate, existing + valueCm);
-    }
-
-    return [...dailyMap.entries()]
-      .map(([date, snowfallCm]) => ({
-        date,
-        snowfallCm: +snowfallCm.toFixed(2),
-      }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-  } catch {
-    // NWS is occasionally unreliable — treat as optional enhancement
+    const data = await nwsFetch<NWSGridDataResponse>(url, signal);
+    const snowfall = data.properties.snowfallAmount;
+    return snowfall
+      ? parseNwsSnowfallValues(snowfall.values, snowfall.uom, data.properties.updateTime)
+      : [];
+  } catch (error) {
+    if (signal?.aborted || isAbortError(error)) throw error;
     return [];
   }
-}
-
-/**
- * Convert NWS daily snowfall array into a Map<date, cm> for easy blending.
- */
-export function nwsToSnowMap(days: NWSDailySnowfall[]): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const d of days) {
-    map.set(d.date, d.snowfallCm);
-  }
-  return map;
 }

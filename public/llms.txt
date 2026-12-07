@@ -1,47 +1,35 @@
-# Pow.fyi
+# PowderPilot
 
-> Pow.fyi is a free, open-source Progressive Web App providing ski resort snow forecasts for North America. It is a client-side React SPA with no backend — all weather data is fetched directly from public APIs in the browser. It serves as an alternative to OpenSnow and Snow-Forecast.
+> PowderPilot helps Colorado skiers know where to ski tomorrow by comparing six resorts with live snow, wind, freezing-risk, and transparent Powder Score data.
 
-Pow.fyi uses a multi-step snowfall accuracy pipeline rather than showing raw API numbers:
+## Launch resorts
 
-1. **Multi-model averaging** — Fetches 3 weather models in parallel from Open-Meteo (US: GFS + ECMWF + HRRR; Canada: GFS + ECMWF + GEM). Precipitation uses the median; temperature and wind use the mean.
-2. **Variable snow-liquid ratio (SLR)** — Recalculates snowfall from total precipitation using a temperature-dependent SLR (10:1 at 0°C up to 20:1 below −15°C), adjusted for humidity and wind speed.
-3. **Freezing level rain/snow split** — Re-splits precipitation using station elevation vs. freezing level height.
-4. **NWS cross-reference (US only)** — Blends NWS Weather.gov forecaster-adjusted snowfall amounts (30% NWS / 70% model).
+Eldora, Winter Park, Copper Mountain, Breckenridge, Vail, and Steamboat.
 
-Key features:
+## Product behavior
 
-- 100+ curated North American ski resorts (US and Canada) with metadata (elevation, vertical drop, lifts, acres, coordinates)
-- 7-day forecast with snow, rain, high/low temperatures, feels-like, UV index, and freezing altitude
-- Toggle between Base, Mid, and Top elevation forecasts
-- Hourly detail charts (72 hours) for temperature, precipitation, wind, and snow
-- Snow timeline combining 14-day past + 7-day future snowfall
-- Favorite resorts saved locally on device
-- Imperial/Metric unit toggle and timezone picker (13 NA zones + UTC)
-- Installable PWA with offline app shell support
+- `/` immediately compares all six resorts, with or without favorites, ranked by Powder Score by default.
+- `/favorites` lists browser-local favorites and is linked from visible navigation.
+- `/resort/{slug}` retains the detailed forecast, elevation bands, timelines, and charts.
+- Search and browser-local favorites remain available.
+- Cards show next 24h snow, next 72h snow, wind risk, rain/freezing risk, 0–100 Powder Score, confidence, rationale, and update time.
+- Powder Score methodology: 50% next-24h snow, 25% next-72h snow, 15% wind, 10% rain/freezing risk. Missing inputs are normalized safely.
 
-Routes:
+Weather forecasts are estimates and are not a substitute for official avalanche forecasts, resort operations, road conditions, closures, or personal safety judgment.
 
-- `/` — Home page: searchable resort catalog grouped by region with favorites section
-- `/resort/{slug}` — Resort detail page with forecast, charts, conditions, and snow timeline (e.g. `/resort/vail-co`, `/resort/whistler-blackcomb-bc`)
+## Data sources
 
-Tech stack: React 19, TypeScript, Vite 6 (Bun), Apache ECharts 6, react-router-dom v7, vite-plugin-pwa + Workbox, vanilla CSS (dark theme, responsive), hosted on Azure Static Web Apps.
+- [Open-Meteo](https://open-meteo.com/) multi-model forecast data (CC BY 4.0): GFS, ECMWF, HRRR.
+- [NWS Weather.gov API](https://www.weather.gov/documentation/services-web-api) snowfall cross-reference (public domain).
 
-## Pages
+The public Open-Meteo API is a development fallback. Commercial use requires an appropriate Open-Meteo commercial license and configured `VITE_OPEN_METEO_BASE_URL`.
 
-- [Home page](https://pow.fyi/): Browse all resorts grouped by region, search and filter, view favorites with mini forecast previews
-- [Resort detail page — example: Vail](https://pow.fyi/resort/vail-co): 7-day forecast, snow timeline, conditions summary at all elevations, hourly detail charts, UV index, freezing level, and recent 14-day snowfall history
+## Technology and scope
 
-## Data Sources
+React 19, TypeScript, Vite, Bun, ECharts, Workbox/PWA, and vanilla CSS. Client-side only: no backend, authentication, payment, maps, radar, or native application.
 
-- [Open-Meteo API](https://open-meteo.com/): Weather forecast and historical data under CC BY 4.0. Models used: GFS (NOAA), ECMWF IFS, HRRR (NOAA high-res), GEM (Environment Canada)
-- [NWS Weather.gov API](https://www.weather.gov/documentation/services-web-api): US snowfall cross-reference, public domain, no API key required
+## Source configuration and upstream attribution
 
-## Source Code
-
-- [GitHub repository](https://github.com/Ofekw/pow.fyi): Full source code, MIT license
-
-## Covered Regions
-
-- **US States**: Alaska, Arizona, California, Colorado, Idaho, Maine, Michigan, Minnesota, Montana, Nevada, New Hampshire, New Mexico, New York, Oregon, Pennsylvania, Utah, Vermont, Washington, West Virginia, Wisconsin, Wyoming
-- **Canadian Provinces/Territories**: Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, Northwest Territories, Nova Scotia, Ontario, Quebec, Saskatchewan, Yukon
+- PowderPilot's own source URL is deployment-specific and configured with `VITE_SOURCE_URL`. The UI omits its distinct “View Source” link when that value is unset.
+- [Upstream Pow.fyi project](https://github.com/Ofekw/pow.fyi) is fork attribution only; it is not presented as the PowderPilot source repository.
+- PowderPilot is an MIT-licensed fork of Pow.fyi; original attribution and license are preserved.

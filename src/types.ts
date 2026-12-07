@@ -103,6 +103,10 @@ export interface DailyMetrics {
 export interface BandForecast {
   band: ElevationBand;
   elevation: number;
+  /** Number of forecast models successfully represented in this band. */
+  modelCount?: number;
+  /** Offset used by zone-less hourly timestamps returned by Open-Meteo. */
+  utcOffsetSeconds?: number;
   hourly: HourlyMetrics[];
   daily: DailyMetrics[];
 }

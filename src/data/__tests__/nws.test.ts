@@ -1,34 +1,43 @@
-import { describe, it, expect } from 'bun:test';
-import { nwsToSnowMap } from '@/data/nws';
-import type { NWSDailySnowfall } from '@/data/nws';
+import { describe, expect, it } from 'bun:test';
+import { parseNwsSnowfallValues } from '@/data/nws';
 
-/* ── nwsToSnowMap ──────────────────────────────── */
-
-describe('nwsToSnowMap', () => {
-  it('converts array to map', () => {
-    const days: NWSDailySnowfall[] = [
-      { date: '2026-02-18', snowfallCm: 5.2 },
-      { date: '2026-02-19', snowfallCm: 3.1 },
-    ];
-    const map = nwsToSnowMap(days);
-    expect(map.get('2026-02-18')).toBe(5.2);
-    expect(map.get('2026-02-19')).toBe(3.1);
-    expect(map.size).toBe(2);
+describe('parseNwsSnowfallValues', () => {
+  it('preserves interval boundaries, including intervals that cross midnight', () => {
+    expect(parseNwsSnowfallValues([
+      { validTime: '2026-12-06T21:00:00+00:00/PT6H', value: 0.05 },
+    ], 'wmoUnit:m')).toEqual([
+      {
+        startTime: '2026-12-06T21:00:00.000Z',
+        endTime: '2026-12-07T03:00:00.000Z',
+        snowfallCm: 5,
+      },
+    ]);
   });
 
-  it('returns empty map for empty array', () => {
-    const map = nwsToSnowMap([]);
-    expect(map.size).toBe(0);
+  it('preserves explicit zero guidance instead of dropping it', () => {
+    expect(parseNwsSnowfallValues([
+      { validTime: '2026-12-06T12:00:00Z/PT6H', value: 0 },
+    ], 'wmoUnit:m')).toEqual([
+      {
+        startTime: '2026-12-06T12:00:00.000Z',
+        endTime: '2026-12-06T18:00:00.000Z',
+        snowfallCm: 0,
+      },
+    ]);
   });
 
-  it('handles single entry', () => {
-    const map = nwsToSnowMap([{ date: '2026-02-20', snowfallCm: 1.0 }]);
-    expect(map.get('2026-02-20')).toBe(1.0);
-    expect(map.has('2026-02-21')).toBe(false);
+  it('retains the NWS source update time when available', () => {
+    expect(parseNwsSnowfallValues([
+      { validTime: '2026-12-06T12:00:00Z/PT6H', value: 0.02 },
+    ], 'wmoUnit:m', '2026-12-06T10:45:00Z')[0]?.sourceUpdatedAt).toBe(
+      '2026-12-06T10:45:00.000Z',
+    );
+  });
+
+  it('ignores null values and malformed intervals', () => {
+    expect(parseNwsSnowfallValues([
+      { validTime: 'not-an-interval', value: 0.1 },
+      { validTime: '2026-12-06T12:00:00Z/PT6H', value: null },
+    ], 'wmoUnit:m')).toEqual([]);
   });
 });
-
-/* ── fetchNWSSnowfall ─────────────────────────── */
-/* Note: fetchNWSSnowfall and fetchNWSGridpoint make real HTTP requests.
-   We test those with mock-based integration tests or e2e. The pure helper
-   functions (nwsToSnowMap, parseInterval) are tested here. */

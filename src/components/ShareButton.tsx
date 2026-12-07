@@ -60,12 +60,12 @@ export function ShareButton({ cardData, selectedDayIdx, className, iconOnly = fa
       params.set("day", String(selectedDayIdx));
     const qs = params.toString();
     const shareUrl = `${window.location.origin}/resort/${cardData.resort.slug}${qs ? `?${qs}` : ''}`;
-    const displayUrl = `pow.fyi/resort/${cardData.resort.slug}${qs ? `?${qs}` : ''}`;
+    const displayUrl = `PowderPilot / ${cardData.resort.slug}${qs ? `?${qs}` : ''}`;
 
     try {
       const canvas = renderShareCard(cardData);
       const blob = await shareCardToBlob(canvas);
-      const shareText = `${cardData.resort.name} snow forecast — pow.fyi`;
+      const shareText = `${cardData.resort.name} snow forecast — PowderPilot`;
 
       // Try Web Share API — prefer file share, fall back to URL-only share
       if (navigator.share) {

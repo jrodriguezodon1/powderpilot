@@ -1,0 +1,23 @@
+.powder-card { background: var(--color-surface); border: 1px solid var(--color-surface-alt); border-radius: var(--radius-md); padding: var(--space-md); position: relative; display: grid; gap: var(--space-sm); transition: transform .2s, border-color .2s; }
+.powder-card:hover { transform: translateY(-2px); border-color: var(--color-accent); }
+.powder-card__link { color: inherit; display: grid; gap: var(--space-sm); text-decoration: none; }
+.powder-card__link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+.powder-card__header { display: flex; justify-content: space-between; gap: var(--space-sm); }
+.powder-card__header h3 { font-size: 1.15rem; margin: 0; }
+.powder-card__header span, .powder-card__updated, .powder-card__nws-updated { color: var(--color-text-muted); font-size: .75rem; }
+.powder-card__timestamps { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+.powder-card__timestamps p { margin: 0; }
+.powder-card__nws-updated { color: var(--color-accent); }
+.powder-card__favorite { color: var(--color-text-muted); position: absolute; right: var(--space-md); top: var(--space-md); z-index: 1; }
+.powder-card__favorite.active { color: var(--color-warning); }
+.powder-card__score { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-sm); background: linear-gradient(135deg, rgba(56,189,248,.15), rgba(59,130,246,.05)); }
+.powder-card__score strong { grid-row: 1 / 3; font: 700 2.4rem/1 'Space Mono', monospace; color: var(--color-accent); }
+.powder-card__score span { font-weight: 700; }
+.powder-card__score em { color: var(--color-text-muted); font-size: .72rem; text-transform: capitalize; font-style: normal; }
+.powder-card__metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--color-surface-alt); }
+.powder-card__metrics div { background: var(--color-surface); padding: var(--space-sm); }
+.powder-card__metrics dt { color: var(--color-text-muted); font-size: .68rem; text-transform: uppercase; }
+.powder-card__metrics dd { margin: 2px 0 0; font-weight: 700; text-transform: capitalize; }
+.powder-card__why { font-size: .82rem; margin: 0; }
+.powder-card__loading { min-height: 150px; display: grid; place-items: center; color: var(--color-text-muted); }
+@media (max-width: 640px) { .powder-card { padding: var(--space-sm); } }
