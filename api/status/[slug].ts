@@ -1,4 +1,4 @@
-import { fetchOfficialStatus, isAllowedStatusSlug } from '../_status-service';
+import { fetchOfficialStatus, isAllowedStatusSlug } from '../_status-service.js';
 import type { OperationalStatus } from '../../src/status/adapters';
 
 type QueryValue = string | string[] | undefined;

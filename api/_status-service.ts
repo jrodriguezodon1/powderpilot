@@ -1,4 +1,4 @@
-import { normalizeAspenFeed, normalizeDorFeed, normalizeMtnFeed, type OperationalStatus } from '../src/status/adapters';
+import { normalizeAspenFeed, normalizeDorFeed, normalizeMtnFeed, type OperationalStatus } from '../src/status/adapters.js';
 const MTN:Record<string,string>={'arapahoe-basin-co':'arapahoe-basin','steamboat-co':'steamboat','winter-park-co':'winter-park'};
 const DOR:Record<string,string>={'copper-mountain-co':'https://api.coppercolorado.com/api/v1/dor/lift-trail-report?alphabetical=true','eldora-co':'https://api.eldora.com/api/v1/dor/lift-trail-report?alphabetical=true'};
 const ASPEN:Record<string,string>={'aspen-snowmass-co':'AspenMountain','aspen-mountain-co':'AspenMountain','aspen-highlands-co':'AspenHighlands','buttermilk-co':'Buttermilk','snowmass-co':'Snowmass'};
