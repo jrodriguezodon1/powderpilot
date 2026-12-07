@@ -57,4 +57,21 @@
 
 /* v3 warm cabin instrument */
 .layout:has(.decision-home),.decision-home{background:#10211c;color:#eee8dc}.decision-home{--line:rgba(220,211,195,.18);--glass:rgba(23,36,31,.92);--ice:#9cc8d1}.planner-header{background:#17241f;border-color:#75543b}.planner-brand>span{border-radius:7px;clip-path:none;background:#10211c;border-color:#c59a52;color:#c59a52}.planner-brand strong,.planner-verdict strong,.rank-rail__name strong,.inspector__heading h2{font-family:var(--font-display);font-weight:700}.planner-brand small,.planner-status small,.planner-verdict>span,.rank-rail__header>span,.calendar__title span,.inspector__why>span{text-transform:none;letter-spacing:.04em;color:#c59a52}.planner-verdict>span{font-family:var(--font-sans)}.rank-rail,.inspector,.calendar{background:#17241f}.rank-rail__list>button{border-color:rgba(220,211,195,.12)}.rank-rail__list>button.is-selected{background:#2b332d;border-left:3px solid #c59a52}.rank-rail__score strong{color:#10211c;background:#dcd3c3;border-radius:6px}.inspector{background:#10211c}.inspector__why{border-left-color:#c59a52}.inspector__metrics>div{background:#17241f;border-radius:7px;border-color:rgba(220,211,195,.14)}.calendar{background:#eee8dc;color:#18201d}.date-rail button,.matrix__row,.matrix__mountain{background:#eee8dc;color:#18201d;border-color:#75543b}.date-rail button.is-selected,.matrix__row.is-selected{background:#dcd3c3}.map-marker>span{background:#eee8dc!important;color:#10211c!important;border-color:#75543b!important}.map-marker.is-selected>span{box-shadow:0 0 0 4px #c59a52}.map-marker.is-selected{background:#10211c;border-color:#c59a52}.map-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(197,154,82,.05);mix-blend-mode:multiply}.map-stage__controls,.map-summary{z-index:3}.map-locate{top:60px}.map-state{z-index:7}
+
+/* The matrix is a real table; warm the cells, not nonexistent row wrappers. */
+.matrix th,.matrix td{border-color:rgba(117,84,59,.22)}
+.matrix thead th{background:#17241f;color:#eee8dc}
+.matrix thead th:first-child,.matrix thead span{color:#9cc8d1}
+.matrix thead button,.matrix thead strong{color:#eee8dc}
+.matrix tbody th,.matrix td{background:#eee8dc;color:#18201d}
+.matrix tbody tr:nth-child(even) th,.matrix tbody tr:nth-child(even) td{background:#e7dfd1}
+.matrix tbody th button,.matrix td button,.matrix td strong{color:#18201d}
+.matrix td span{color:#75543b}
+.matrix td.risk-moderate{background:#f0e3c9}
+.matrix td.risk-high{background:#efd7d0}
+.matrix tbody tr.is-selected th,.matrix tbody tr.is-selected td{background:#dcd3c3;color:#10211c}
+.matrix tbody tr.is-selected th{box-shadow:inset 3px 0 #c59a52}
+.matrix td.is-date{box-shadow:inset 0 0 0 1px #75543b}
+
+@media(max-width:1500px) and (min-width:1101px){.planner-header{grid-template-columns:360px minmax(0,1fr);padding-right:390px}.planner-status{display:none}}
 @media(max-width:700px){.mobile-view-toggle{border-radius:7px;background:#17241f;border-color:#75543b}.mobile-view-toggle button.is-active{background:#eee8dc;color:#18201d}.inspector{background:rgba(16,33,28,.96);border-radius:7px;border-color:#75543b}.map-locate{top:108px}.fab-group .install-action{display:block}.fab-group .install-action .fab{font-size:0;padding:9px}.fab-group .install-action svg{width:16px;height:16px}}
